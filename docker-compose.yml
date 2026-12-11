@@ -1,0 +1,45 @@
+services:
+  oracle-db:
+    image: container-registry.oracle.com/database/free:latest
+    container_name: collab-oracle
+    environment:
+      - ORACLE_PWD=SysPass123
+      - ORACLE_CHARACTERSET=AL32UTF8
+    ports:
+      - "1522:1521"
+    volumes:
+      - oracle_data:/opt/oracle/oradata
+    healthcheck:
+      test: ["CMD", "healthcheck.sh"]
+      interval: 15s
+      timeout: 10s
+      retries: 15
+
+  php-fpm:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    container_name: collab-php
+    environment:
+      - ORACLE_USER=collab_app
+      - ORACLE_PASS=StrongPass123
+      - ORACLE_CONN=//oracle-db:1521/FREEPDB1
+    volumes:
+      - .:/var/www/html
+    depends_on:
+      oracle-db:
+        condition: service_healthy
+
+  nginx:
+    image: nginx:alpine
+    container_name: collab-nginx
+    ports:
+      - "8080:80"
+    volumes:
+      - .:/var/www/html
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - php-fpm
+
+volumes:
+  oracle_data:

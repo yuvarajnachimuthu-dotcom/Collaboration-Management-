@@ -1,0 +1,126 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8" /><title>Research Collaboration & Governance Portal</title><script src="/vue.global.prod.js"></script><style>
+body { font-family: system-ui, sans-serif; margin: 2rem; background: #f4f6f9; color: #1f2937; }
+.card { background: #fff; padding: 1.5rem; border-radius: 8px; box-shadow: 0 1px 4px rgba(0,0,0,0.1); margin-bottom: 1.5rem; }
+.card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem; }
+.card-header h2 { margin: 0; }
+.btn-group { display: flex; gap: 0.5rem; }
+table { width: 100%; border-collapse: collapse; margin-top: 0.5rem; }
+th, td { text-align: left; padding: 0.65rem; border-bottom: 1px solid #e5e7eb; }
+.badge { padding: 0.25rem 0.55rem; border-radius: 4px; font-size: 0.78rem; font-weight: 600; display: inline-block; }
+.yes, .APPROVED, .PUBLISHED { background: #d1fae5; color: #065f46; }
+.no, .DRAFT { background: #fee2e2; color: #991b1b; }
+.INTERNAL_REVIEW { background: #fef3c7; color: #92400e; }
+button { background: #2563eb; color: #fff; border: none; padding: 0.45rem 0.85rem; border-radius: 5px; cursor: pointer; font-size: 0.85rem; }
+button:hover { background: #1d4ed8; }
+button.secondary { background: #4b5563; }
+button.success { background: #059669; }
+.link-btn { background: none; color: #2563eb; padding: 0; font-weight: 600; text-decoration: underline; }
+.modal-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); display: flex; align-items: center; justify-content: center; z-index: 50; }
+.modal { background: #fff; width: 100%; max-width: 560px; border-radius: 8px; padding: 1.5rem; box-shadow: 0 10px 25px rgba(0,0,0,0.2); max-height: 90vh; overflow-y: auto; }
+.form-group { margin-bottom: 0.9rem; }
+.form-group label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 0.3rem; }
+.form-group input, .form-group select, .form-group textarea { width: 100%; padding: 0.5rem; border: 1px solid #d1d5db; border-radius: 5px; box-sizing: border-box; font-family: inherit; }
+.detail-row { margin-bottom: 0.6rem; font-size: 0.92rem; }
+.detail-row strong { display: inline-block; width: 150px; color: #4b5563; }
+</style></head><body><div id="app"><h1>Collaboration Management & Authorship Framework</h1><p v-if="banner" style="padding:0.75rem;background:#e0f2fe;border-radius:6px;font-weight:500;">{{ banner }}</p><div class="card"><div class="card-header"><h2>Experimental Analysis Documents &amp; Publications</h2><div class="btn-group"><button @click="openNewDoc('ANALYSIS_NOTE')">+ New Article (Analysis Note)</button><button class="success" @click="openNewDoc('PUBLICATION')">+ New Publication</button></div></div><table><thead><tr><th>Code</th><th>Title</th><th>Category</th><th>Lead Author</th><th>Stage</th><th>Actions</th></tr></thead><tbody><tr v-for="doc in documents" :key="doc.DOC_ID"><td><button class="link-btn" @click="viewDocument(doc)">{{ doc.DOC_CODE }}</button></td><td>{{ doc.TITLE }}</td><td>{{ doc.DOC_CATEGORY }}</td><td>{{ doc.LEAD_AUTHOR }}</td><td><span class="badge" :class="doc.LIFECYCLE_STAGE">{{ doc.LIFECYCLE_STAGE }}</span></td><td><div class="btn-group"><button class="secondary" @click="viewDocument(doc)">View</button><button @click="editDocument(doc)">Update / Review</button></div></td></tr></tbody></table></div><div class="card"><div class="card-header"><h2>Membership Records &amp; Authorship Qualification</h2><div class="btn-group"><button class="success" @click="showNewMemberModal = true">+ New User / Member</button><button @click="runQualification">Run PL/SQL Authorship Check (&ge;12 Mos)</button></div></div><table><thead><tr><th>Name</th><th>Institute</th><th>Status</th><th>Service (Months)</th><th>Author Qualified</th><th>Action</th></tr></thead><tbody><tr v-for="m in members" :key="m.MEMBER_ID"><td><button class="link-btn" @click="viewProfile(m)">{{ m.FULL_NAME }}</button></td><td>{{ m.INSTITUTE }}</td><td>{{ m.STATUS }}</td><td>{{ m.SERVICE_MONTHS }}</td><td><span class="badge" :class="m.AUTHOR_QUALIFIED === 'Y' ? 'yes' : 'no'">{{ m.AUTHOR_QUALIFIED === 'Y' ? 'QUALIFIED' : 'PENDING' }}</span></td><td><button class="secondary" @click="viewProfile(m)">View Profile</button></td></tr></tbody></table></div><div v-if="showNewMemberModal" class="modal-backdrop" @click.self="showNewMemberModal = false"><div class="modal"><h3>Register New Collaboration Member</h3><form @submit.prevent="submitNewMember"><div class="form-group"><label>Full Name</label><input v-model="newMember.full_name" required /></div><div class="form-group"><label>Institutional Email</label><input type="email" v-model="newMember.email" required /></div><div class="form-group"><label>Institute</label><input v-model="newMember.institute" required /></div><div class="form-group"><label>Service Months</label><input type="number" min="0" v-model.number="newMember.service_months" required /></div><div class="btn-group" style="justify-content:flex-end;"><button type="button" class="secondary" @click="showNewMemberModal = false">Cancel</button><button type="submit">Create Member</button></div></form></div></div><div v-if="selectedMember" class="modal-backdrop" @click.self="selectedMember = null"><div class="modal"><h3>Member Profile: {{ selectedMember.FULL_NAME }}</h3><div class="detail-row"><strong>Member ID:</strong> #{{ selectedMember.MEMBER_ID }}</div><div class="detail-row"><strong>Email:</strong> {{ selectedMember.EMAIL }}</div><div class="detail-row"><strong>Institute:</strong> {{ selectedMember.INSTITUTE }}</div><div class="detail-row"><strong>Status:</strong> {{ selectedMember.STATUS }}</div><div class="detail-row"><strong>Joined Date:</strong> {{ selectedMember.JOINED_DATE }}</div><div class="detail-row"><strong>Service Months:</strong> {{ selectedMember.SERVICE_MONTHS }}</div><div class="detail-row"><strong>Authorship:</strong><span class="badge" :class="selectedMember.AUTHOR_QUALIFIED === 'Y' ? 'yes' : 'no'">{{ selectedMember.AUTHOR_QUALIFIED === 'Y' ? 'QUALIFIED' : 'PENDING' }}</span></div><h4>Authored Documents ({{ memberDocs.length }})</h4><ul v-if="memberDocs.length"><li v-for="d in memberDocs" :key="d.DOC_ID">{{ d.DOC_CODE }} - {{ d.TITLE }} ({{ d.LIFECYCLE_STAGE }})</li></ul><p v-else>No lead-authored documents yet.</p><h4>Governance Appointments ({{ memberGov.length }})</h4><ul v-if="memberGov.length"><li v-for="g in memberGov" :key="g.RECORD_ID">{{ g.RECORD_TYPE }}: {{ g.TITLE_OR_EVENT }} ({{ g.STATUS }})</li></ul><p v-else>No governance appointments recorded.</p><div style="text-align:right;margin-top:1rem;"><button class="secondary" @click="selectedMember = null">Close Profile</button></div></div></div><div v-if="showNewDocModal" class="modal-backdrop" @click.self="showNewDocModal = false"><div class="modal"><h3>Create {{ newDoc.doc_category === 'PUBLICATION' ? 'New Publication' : 'New Article (Analysis Note)' }}</h3><form @submit.prevent="submitNewDoc"><div class="form-group"><label>Document Code</label><input v-model="newDoc.doc_code" required /></div><div class="form-group"><label>Category</label><select v-model="newDoc.doc_category"><option value="ANALYSIS_NOTE">ANALYSIS_NOTE</option><option value="PUBLICATION">PUBLICATION</option></select></div><div class="form-group"><label>Title</label><input v-model="newDoc.title" required /></div><div class="form-group"><label>Lead Author</label><select v-model.number="newDoc.lead_author_id" required><option v-for="m in members" :key="m.MEMBER_ID" :value="Number(m.MEMBER_ID)">{{ m.FULL_NAME }} ({{ m.INSTITUTE }})</option></select></div><div class="form-group"><label>UNIX Archive Path</label><input v-model="newDoc.storage_unix_path" required /></div><div class="form-group"><label>Abstract</label><textarea rows="3" v-model="newDoc.abstract_text"></textarea></div><div class="btn-group" style="justify-content:flex-end;"><button type="button" class="secondary" @click="showNewDocModal = false">Cancel</button><button type="submit">Submit Document</button></div></form></div></div><div v-if="viewingDoc" class="modal-backdrop" @click.self="viewingDoc = null"><div class="modal"><h3>{{ viewingDoc.DOC_CODE }}: {{ viewingDoc.TITLE }}</h3><div class="detail-row"><strong>Category:</strong> {{ viewingDoc.DOC_CATEGORY }}</div><div class="detail-row"><strong>Lead Author:</strong> {{ viewingDoc.LEAD_AUTHOR }}</div><div class="detail-row"><strong>Lifecycle Stage:</strong> {{ viewingDoc.LIFECYCLE_STAGE }}</div><div class="detail-row"><strong>UNIX Archive Path:</strong> {{ viewingDoc.STORAGE_UNIX_PATH }}</div><div class="detail-row"><strong>Last Updated:</strong> {{ viewingDoc.UPDATED_AT }}</div><div class="form-group"><label>Abstract</label><p style="background:#f9fafb;padding:0.75rem;border-radius:5px;white-space:pre-wrap;">{{ viewingDoc.ABSTRACT_TEXT || 'No abstract provided.' }}</p></div><div class="btn-group" style="justify-content:flex-end;"><button @click="editDocument(viewingDoc); viewingDoc = null">Update / Review Document</button><button class="secondary" @click="viewingDoc = null">Close</button></div></div></div><div v-if="editingDoc" class="modal-backdrop" @click.self="editingDoc = null"><div class="modal"><h3>Update & Review Document ({{ editingDoc.doc_code }})</h3><form @submit.prevent="submitUpdateDoc"><div class="form-group"><label>Review Stage</label><select v-model="editingDoc.lifecycle_stage"><option value="DRAFT">DRAFT</option><option value="INTERNAL_REVIEW">INTERNAL_REVIEW</option><option value="APPROVED">APPROVED</option><option value="PUBLISHED">PUBLISHED</option></select></div><div class="form-group"><label>Category</label><select v-model="editingDoc.doc_category"><option value="ANALYSIS_NOTE">ANALYSIS_NOTE</option><option value="PUBLICATION">PUBLICATION</option></select></div><div class="form-group"><label>Title</label><input v-model="editingDoc.title" required /></div><div class="form-group"><label>Lead Author</label><select v-model.number="editingDoc.lead_author_id" required><option v-for="m in members" :key="m.MEMBER_ID" :value="Number(m.MEMBER_ID)">{{ m.FULL_NAME }} ({{ m.INSTITUTE }})</option></select></div><div class="form-group"><label>UNIX Archive Path</label><input v-model="editingDoc.storage_unix_path" required /></div><div class="form-group"><label>Abstract</label><textarea rows="3" v-model="editingDoc.abstract_text"></textarea></div><div class="btn-group" style="justify-content:flex-end;"><button type="button" class="secondary" @click="editingDoc = null">Cancel</button><button type="submit" class="success">Save & Apply Review</button></div></form></div></div></div><script>
+const { createApp } = Vue;
+createApp({
+data() {
+return {
+banner: '',
+members: new Array(),
+documents: new Array(),
+governance: new Array(),
+showNewMemberModal: false,
+newMember: { full_name: '', email: '', institute: '', service_months: 0 },
+selectedMember: null,
+showNewDocModal: false,
+newDoc: { doc_code: '', title: '', doc_category: 'ANALYSIS_NOTE', storage_unix_path: '', abstract_text: '', lead_author_id: null },
+viewingDoc: null,
+editingDoc: null
+};
+},
+computed: {
+memberDocs() {
+if (!this.selectedMember) return new Array();
+return this.documents.filter(d => Number(d.LEAD_AUTHOR_ID) === Number(this.selectedMember.MEMBER_ID));
+},
+memberGov() {
+if (!this.selectedMember) return new Array();
+return this.governance.filter(g => Number(g.MEMBER_ID) === Number(this.selectedMember.MEMBER_ID));
+}
+},
+methods: {
+async loadDashboard() {
+const res = await fetch('/api/index.php?action=dashboard');
+const data = await res.json();
+if (data.error) { this.banner = 'Error: ' + data.error; return; }
+this.members = data.members || new Array();
+this.documents = data.documents || new Array();
+this.governance = data.governance || new Array();
+},
+async postJson(action, payload = {}) {
+const res = await fetch('/api/index.php?action=' + action, {
+method: 'POST',
+headers: { 'Content-Type': 'application/json' },
+body: JSON.stringify(payload)
+});
+const data = await res.json();
+if (!res.ok || data.error) {
+this.banner = 'Error: ' + (data.error || 'Request failed');
+return false;
+}
+this.banner = data.message || 'Success';
+await this.loadDashboard();
+return true;
+},
+async submitNewMember() {
+if (await this.postJson('create_member', this.newMember)) {
+this.showNewMemberModal = false;
+this.newMember = { full_name: '', email: '', institute: '', service_months: 0 };
+}
+},
+viewProfile(member) { this.selectedMember = member; },
+openNewDoc(category) {
+const prefix = category === 'PUBLICATION' ? 'PUB-2026-' : 'ANA-2026-';
+const nextNum = String(this.documents.length + 1).padStart(3, '0');
+const code = prefix + nextNum;
+const firstMember = this.members.at(0);
+this.newDoc = {
+doc_code: code,
+title: '',
+doc_category: category,
+storage_unix_path: '/var/data/collab_analysis_docs/' + code + '.pdf',
+abstract_text: '',
+lead_author_id: firstMember ? Number(firstMember.MEMBER_ID) : null
+};
+this.showNewDocModal = true;
+},
+async submitNewDoc() {
+if (await this.postJson('create_document', this.newDoc)) {
+this.showNewDocModal = false;
+}
+},
+viewDocument(doc) { this.viewingDoc = doc; },
+editDocument(doc) {
+this.editingDoc = {
+doc_id: Number(doc.DOC_ID),
+doc_code: doc.DOC_CODE,
+title: doc.TITLE,
+doc_category: doc.DOC_CATEGORY,
+lifecycle_stage: doc.LIFECYCLE_STAGE,
+storage_unix_path: doc.STORAGE_UNIX_PATH,
+abstract_text: doc.ABSTRACT_TEXT || '',
+lead_author_id: Number(doc.LEAD_AUTHOR_ID)
+};
+},
+async submitUpdateDoc() {
+if (await this.postJson('update_document', this.editingDoc)) {
+this.editingDoc = null;
+}
+},
+async runQualification() { await this.postJson('run_qualification'); }
+},
+mounted() { this.loadDashboard(); }
+}).mount('#app');
+</script></body></html>
